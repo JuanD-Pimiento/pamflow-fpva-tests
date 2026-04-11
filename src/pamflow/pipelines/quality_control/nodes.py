@@ -495,6 +495,21 @@ def get_timelapse(
         df_site.sort_values("timestamp", inplace=True)
         df_site = df_site.resample(sample_period).first()
 
+        #Checking for NaN filepaths
+        logger.info(f"Checking for NaN filepaths in {site}...")
+        tmp = df_site.reset_index()
+        nan_count = tmp["filePath"].isna().sum()
+        
+        if nan_count > 0:
+            logger.warning(
+                "Found %d NaN filepaths in deployment %s. "
+                "These timelapse bins will be dropped.",
+                nan_count,
+                site,
+            )
+            
+        df_site = df_site.dropna(subset=["filePath"])
+        
         # Compute timelapse
         long_wav, fs = concat_audio(
             df_site["filePath"],
